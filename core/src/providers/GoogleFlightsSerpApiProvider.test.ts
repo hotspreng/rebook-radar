@@ -263,3 +263,20 @@ test('login and trip import are not supported', async () => {
   await assert.rejects(sut.login(), /not available/);
   await assert.rejects(sut.getUpcomingTrips(), /not available/);
 });
+
+test('reports an exhausted quota, not "no fares", when the deep search runs out of searches', async () => {
+  const sut = new GoogleFlightsSerpApiProvider({
+    fetchJson: async (url) =>
+      new URL(url).searchParams.get('deep_search')
+        ? { error: 'Your account has run out of searches.' }
+        : { error: "Google Flights hasn't returned any results for this query." },
+    getApiKeys: async () => ['only-key'],
+    estimation: { centsPerPoint: 0.0135, awardTaxesUsd: 5.6 },
+  });
+  await assert.rejects(sut.searchPrice(QUERY), (err: unknown) => {
+    assert.ok(err instanceof Error);
+    assert.notEqual((err as { code?: string }).code, 'NO_RESULTS');
+    assert.match(err.message, /out of searches/);
+    return true;
+  });
+});

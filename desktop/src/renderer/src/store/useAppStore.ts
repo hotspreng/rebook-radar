@@ -109,7 +109,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   pushToast(kind, message) {
     const id = Math.random().toString(36).slice(2);
-    set((s) => ({ toasts: [...s.toasts, { id, kind, message }] }));
+    // Electron prefixes errors thrown in the main process with
+    // "Error invoking remote method '<channel>': <ErrorName>: "; show only the text.
+    const text = message.replace(/^Error invoking remote method '[^']*':\s*(?:\w*Error:\s*)?/, '');
+    set((s) => ({ toasts: [...s.toasts, { id, kind, message: text }] }));
     setTimeout(() => get().dismissToast(id), 6000);
   },
   dismissToast(id) {

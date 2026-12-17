@@ -155,8 +155,16 @@ export class GoogleFlightsSerpApiProvider implements AirlineProvider {
         const deep = await this.querySerpApi(query, apiKey, true, i + 1, keys.length);
         if (deep.quota) {
           lastQuotaError = deep.error;
+          // The fast path found nothing, so without the deep search there is no
+          // answer: report the exhausted quota rather than a misleading "no fares".
+          if (this.isEmptyResponse(body)) {
+            this.log.warn('SerpApi key ran out during deep search — rotating to next key', {
+              keySlot: i + 1,
+            });
+            if (!isLast) continue;
+            break;
+          }
           if (!isLast) continue;
-          // No more keys — fall through so the empty body throws a no-results error.
         } else if (!this.isEmptyResponse(deep.body)) {
           body = deep.body;
         }
